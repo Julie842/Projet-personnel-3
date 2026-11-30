@@ -1,0 +1,1963 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Marché de Noël féerique</title>
+    <!-- Tailwind CSS pour une interface élégante et responsive -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js pour le rendu 3D immersif -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Tone.js pour la synthèse sonore de boîte à musique hivernale sans fichiers externes -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Google Fonts : Cinzel pour le côté féerique/royal et Plus Jakarta Sans pour la lisibilité -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+    <style>
+        /* Styles personnalisés pour la scène et les animations dorées */
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #0b101b;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        h1, h2, h3, .font-serif-luxury {
+            font-family: 'Cinzel', serif;
+        }
+
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+            cursor: grab;
+        }
+
+        #canvas-container:active {
+            cursor: grabbing;
+        }
+
+        /* Effet verre givré avec bordure dorée subtile */
+        .glass-gold {
+            background: rgba(15, 22, 36, 0.72);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(243, 210, 122, 0.35);
+            box-shadow: 0 10px 35px rgba(0, 0, 0, 0.45), inset 0 0 20px rgba(243, 210, 122, 0.08);
+        }
+
+        .glass-white {
+            background: rgba(255, 253, 248, 0.92);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1.5px solid #e5c158;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), 0 0 30px rgba(243, 210, 122, 0.3);
+        }
+
+        /* Dégradé de texte doré */
+        .text-gold-gradient {
+            background: linear-gradient(135deg, #fff6d6 0%, #f3d27a 45%, #d4a024 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Curseur range personnalisé */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: rgba(255, 255, 255, 0.15);
+            height: 6px;
+            border-radius: 999px;
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #fffbe6, #d4a024);
+            border: 2px solid #ffffff;
+            cursor: pointer;
+            box-shadow: 0 0 12px rgba(243, 210, 122, 0.9);
+            transition: transform 0.15s ease;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        /* Étiquette flottante au survol d'un chalet */
+        #hover-tooltip {
+            pointer-events: none;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+
+        /* Animation douce de scintillement */
+        @keyframes pulseGold {
+            0%, 100% { box-shadow: 0 0 15px rgba(243, 210, 122, 0.3); }
+            50% { box-shadow: 0 0 28px rgba(243, 210, 122, 0.65); }
+        }
+
+        .glow-button {
+            animation: pulseGold 3s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Conteneur WebGL 3D -->
+    <div id="canvas-container"></div>
+
+    <!-- Étiquette flottante au survol des éléments interactifs -->
+    <div id="hover-tooltip" class="fixed z-20 opacity-0 transform -translate-x-1/2 -translate-y-full px-3.5 py-1.5 rounded-full glass-gold text-amber-100 text-xs sm:text-sm font-medium tracking-wide whitespace-nowrap flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-amber-300 animate-ping"></span>
+        <span id="tooltip-text">Chalet</span>
+    </div>
+
+    <!-- En-tête minimaliste et raffiné -->
+    <header class="fixed top-0 left-0 right-0 z-10 p-4 sm:p-6 pointer-events-none flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+        <div class="glass-gold px-5 py-3 rounded-2xl pointer-events-auto">
+            <div class="flex items-center gap-2.5">
+                <span class="text-amber-300 text-lg">✦</span>
+                <h1 class="text-lg sm:text-2xl font-bold tracking-wider text-gold-gradient uppercase">
+                    Le Village d'Or & Neige
+                </h1>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-200/85 mt-0.5 font-light">
+                Cliquez sur un chalet ou un personnage féerique • Glissez pour explorer
+            </p>
+        </div>
+
+        <!-- Bouton Audio Féerique -->
+        <button id="audio-toggle" class="pointer-events-auto glass-gold hover:bg-amber-900/30 active:scale-95 transition-all px-4 py-2.5 rounded-full flex items-center gap-2.5 text-amber-100 text-xs sm:text-sm font-medium cursor-pointer glow-button" aria-label="Activer ou désactiver la musique de Noël">
+            <span id="audio-icon" class="text-amber-300 text-base">🔇</span>
+            <span id="audio-label">Ambiance Musicale</span>
+        </button>
+    </header>
+
+    <!-- Panneau de contrôle des illuminations (en bas) -->
+    <footer class="fixed bottom-4 left-4 right-4 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 z-10 pointer-events-none flex justify-center">
+        <div class="glass-gold px-5 py-3.5 rounded-2xl pointer-events-auto w-full max-w-xl flex flex-wrap sm:flex-nowrap items-center justify-between gap-4">
+            
+            <!-- Bouton Allumer / Éteindre -->
+            <button id="lights-toggle" class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-300/40 text-amber-100 text-xs sm:text-sm font-medium transition cursor-pointer shrink-0">
+                <span id="lights-status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-300 shadow-[0_0_10px_#fcd34d]"></span>
+                <span id="lights-toggle-text">Illuminations : ON</span>
+            </button>
+
+            <!-- Curseur d'intensité dorée -->
+            <div class="flex items-center gap-3 flex-1 min-w-[160px]">
+                <span class="text-amber-200/90 text-xs whitespace-nowrap" title="Intensité des guirlandes et lanternes">✨ Éclat</span>
+                <input id="intensity-slider" type="range" min="0" max="2" step="0.05" value="1.2" class="w-full" aria-label="Intensité des illuminations">
+            </div>
+
+            <!-- Bouton Recentrer la caméra -->
+            <button id="reset-camera" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-amber-100 text-xs transition cursor-pointer shrink-0" title="Recentrer la vue">
+                🎯 Vue initiale
+            </button>
+        </div>
+    </footer>
+
+    <!-- Modale élégante Or & Blanc pour les spécialités des chalets -->
+    <div id="chalet-modal" class="fixed inset-0 z-30 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm transition-opacity duration-300 opacity-0">
+        <div class="glass-white rounded-3xl max-w-md w-full p-6 sm:p-8 text-slate-800 relative transform scale-95 transition-transform duration-300" id="chalet-modal-card">
+            
+            <!-- Bouton Fermer -->
+            <button id="close-modal" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-amber-100/80 hover:bg-amber-200 text-amber-900 flex items-center justify-center transition cursor-pointer font-bold" aria-label="Fermer">
+                ✕
+            </button>
+
+            <!-- Badge catégorie -->
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-semibold tracking-wider uppercase mb-3 border border-amber-300">
+                <span id="modal-icon">🍷</span>
+                <span id="modal-category">Spécialité Artisanale</span>
+            </div>
+
+            <!-- Titre du Chalet -->
+            <h2 id="modal-title" class="text-2xl sm:text-3xl font-bold text-slate-900 mb-2">
+                Le Chalet Doré
+            </h2>
+
+            <!-- Séparateur ornemental -->
+            <div class="flex items-center gap-2 my-3">
+                <div class="h-[1px] flex-1 bg-gradient-to-r from-transparent via-amber-400 to-transparent"></div>
+                <span class="text-amber-500 text-sm">❖</span>
+                <div class="h-[1px] flex-1 bg-gradient-to-r from-transparent via-amber-400 to-transparent"></div>
+            </div>
+
+            <!-- Description -->
+            <p id="modal-description" class="text-slate-600 text-sm sm:text-base leading-relaxed mb-5">
+                Description détaillée de la spécialité.
+            </p>
+
+            <!-- Carte des délices proposés -->
+            <div class="bg-amber-50/90 rounded-2xl p-4 border border-amber-200/80 mb-6">
+                <h3 id="modal-list-title" class="text-xs font-bold uppercase tracking-wider text-amber-800 mb-2.5">À la carte aujourd'hui :</h3>
+                <ul id="modal-items" class="space-y-2 text-sm text-slate-700">
+                    <!-- Éléments injectés dynamiquement -->
+                </ul>
+            </div>
+
+            <!-- Action festive (Déguster / Faire tinter les cloches) -->
+            <button id="taste-btn" class="w-full py-3 px-5 rounded-xl bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-white font-semibold shadow-lg shadow-amber-500/30 active:scale-[0.98] transition flex items-center justify-center gap-2 cursor-pointer">
+                <span>✨</span>
+                <span id="taste-btn-text">Savourer l'instant féerique</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Notification discrète (Toast) remplaçant tout alert() -->
+    <div id="magic-toast" class="fixed top-24 left-1/2 transform -translate-x-1/2 z-40 pointer-events-none opacity-0 transition-all duration-300 translate-y-2">
+        <div class="glass-gold px-5 py-2.5 rounded-full text-amber-100 text-sm font-medium flex items-center gap-2 shadow-xl">
+            <span>🌟</span>
+            <span id="toast-message">Une pluie d'étoiles dorées illumine le marché !</span>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * MARCHÉ DE NOËL FÉERIQUE - THÈME OR & BLANC
+         * Architecture :
+         * 1. Données narratives des chalets et spécialités
+         * 2. Initialisation de la scène Three.js (Rendu, Caméra, Lumières, Brouillard hivernal)
+         * 3. Génération procédurale des éléments 3D :
+         *    - Sol enneigé scintillant et place pavée circulaire
+         *    - Sapin de Noël blanc monumental, guirlandes spirales dorées, boules or/perle et étoile sommitale
+         *    - 5 Chalets en bois blanc sculpté avec toits enneigés, comptoirs illuminés et enseignes
+         *    - Lanternes dorées sur pied diffusant une lumière chaude
+         *    - Chute de neige douce + particules dorées réactives au survol de la souris
+         * 4. Contrôles caméra fluides (Souris & Tactile) et Raycasting interactif
+         * 5. Synthétiseur musical Tone.js (Boîte à musique cristalline de Noël)
+         */
+
+        // ==========================================
+        // 1. DONNÉES DES CHALETS DU MARCHÉ
+        // ==========================================
+        const CHALETS_DATA = [
+            {
+                id: "chalet-vin-chaud",
+                name: "L'Écrin aux Épices Blanches",
+                category: "Breuvages Chauds",
+                icon: "🥂",
+                shortLabel: "Vin Chaud Blanc & Épices",
+                description: "Laissez-vous envelopper par les effluves délicats de notre vin chaud blanc d'Alsace infusé à la vanille de Madagascar, cannelle dorée, badiane et éclats d'agrumes confits.",
+                items: [
+                    { name: "Vin chaud blanc aux épices d'or", price: "4,50 €" },
+                    { name: "Chocolat blanc onctueux à la fleur d'oranger", price: "5,00 €" },
+                    { name: "Infusion hivernale pomme-cannelle & miel", price: "4,00 €" }
+                ],
+                toastMsg: "Vous dégustez un délicieux vin chaud blanc aux épices d'or ! 🥂"
+            },
+            {
+                id: "chalet-chocolats",
+                name: "La Maison Neige & Praliné",
+                category: "Haute Chocolaterie",
+                icon: "🍫",
+                shortLabel: "Chocolats Blancs & Truffes",
+                description: "Nos maîtres chocolatiers façonnent devant vous des ganaches veloutées au chocolat blanc grand cru, parsemées de feuilles d'or comestibles et d'éclats de noisettes caramélisées.",
+                items: [
+                    { name: "Truffes neigeuses à la vanille & feuille d'or", price: "6,50 €" },
+                    { name: "Tablette blanche aux éclats d'amandes dorées", price: "7,00 €" },
+                    { name: "Guimauves artisanales enrobées d'or blanc", price: "4,50 €" }
+                ],
+                toastMsg: "Un délice fondant de chocolat blanc et éclats dorés ! 🍫"
+            },
+            {
+                id: "chalet-sables",
+                name: "L'Atelier des Sablés Dorés",
+                category: "Pâtisseries & Douceurs",
+                icon: "🍪",
+                shortLabel: "Sablés Dorés & Pain d'Épices",
+                description: "Tout juste sortis du four, nos sablés étoilés au beurre fin sont glacés à la glace royale nacrée et saupoudrés de sucre scintillant doré.",
+                items: [
+                    { name: "Sachet d'étoiles sablées glaçage nacré", price: "5,50 €" },
+                    { name: "Pain d'épices moelleux au miel d'acacia", price: "6,00 €" },
+                    { name: "Kougelhopf sucré saupoudré de sucre neige", price: "8,50 €" }
+                ],
+                toastMsg: "Le croquant subtil d'un sablé doré tout juste sorti du four ! 🍪"
+            },
+            {
+                id: "chalet-decorations",
+                name: "Les Souffleurs d'Étoiles",
+                category: "Artisanat d'Art",
+                icon: "✨",
+                shortLabel: "Décorations Artisanales",
+                description: "Découvrez nos boules de Noël en verre soufflé à la bouche, peintes à la main à la poussière d'or fin, ainsi que des photophores en porcelaine blanche translucide.",
+                items: [
+                    { name: "Boule en verre soufflé & arabesques d'or", price: "14,00 €" },
+                    { name: "Étoile sommitale en laiton doré ciselé", price: "22,00 €" },
+                    { name: "Photophore porcelaine blanche village enneigé", price: "16,50 €" }
+                ],
+                toastMsg: "Une création artisanale or et blanc brille entre vos mains ! ✨"
+            },
+            {
+                id: "chalet-marrons",
+                name: "Le Brasero d'Hiver",
+                category: "Gourmandises Grillées",
+                icon: "🌰",
+                shortLabel: "Marrons Chauds & Noix Caramélisées",
+                description: "Réchauffez vos mains auprès de notre brasero doré en savourant des marrons grillés au feu de bois et des amandes enrobées d'un caramel blond croustillant.",
+                items: [
+                    { name: "Cornet de marrons chauds grillés", price: "5,00 €" },
+                    { name: "Chouchous dorés au sucre vanillé", price: "4,50 €" },
+                    { name: "Gaufre liégeoise sucre perlé & chantilly", price: "5,50 €" }
+                ],
+                toastMsg: "La chaleur réconfortante des marrons grillés au feu de bois ! 🌰"
+            }
+        ];
+
+        // Données narratives des 5 personnages féeriques Or & Blanc
+        const CHARACTERS_DATA = [
+            {
+                id: "char-saint-nicolas",
+                name: "Saint Nicolas d'Or & Neige",
+                category: "Gardien de la Magie",
+                icon: "🎅",
+                shortLabel: "Saint Nicolas Or & Blanc",
+                listTitle: "Ses bénédictions & présents :",
+                description: "Vêtu de son grand manteau blanc brodé de fils d'or et coiffé de sa mitre scintillante, Saint Nicolas veille sur le village enneigé. Sa crosse épiscopale dorée diffuse une douce chaleur bienveillante.",
+                items: [
+                    { name: "Crosse d'or étoilée porte-bonheur", price: "Vœu" },
+                    { name: "Distribution de clémentines glacées", price: "Offert" },
+                    { name: "Bénédiction hivernale de paix", price: "Magie" }
+                ],
+                toastMsg: "Saint Nicolas fait tinter sa crosse d'or et vous souhaite un joyeux Noël ! 🎅✨"
+            },
+            {
+                id: "char-ours",
+                name: "Eloi, l'Ours Polaire Royal",
+                category: "Protecteur des Neiges",
+                icon: "🐻‍❄️",
+                shortLabel: "Ours Polaire Blanc & Or",
+                listTitle: "Ses secrets de l'hiver :",
+                description: "Avec sa fourrure d'un blanc nacré aussi douce que la poudreuse et son écharpe tissée d'or fin, Eloi accueille les promeneurs près du grand sapin avec une tendresse majestueuse.",
+                items: [
+                    { name: "Écharpe royale en cachemire & fil d'or", price: "Trésor" },
+                    { name: "Câlin réconfortant sous les flocons", price: "Douceur" },
+                    { name: "Garde d'honneur du Sapin Blanc", price: "Fidélité" }
+                ],
+                toastMsg: "L'ours polaire blanc et or salue votre visite d'un doux hochement de tête ! 🐻‍❄️"
+            },
+            {
+                id: "char-cerf",
+                name: "Ambroise, le Cerf aux Bois d'Or",
+                category: "Messager Céleste",
+                icon: "🦌",
+                shortLabel: "Cerf Majestueux Or & Blanc",
+                listTitle: "Sa légende enchantée :",
+                description: "D'une élégance souveraine, ce cerf au pelage blanc lumineux arbore de grands bois d'or pur qui captent la lueur des lanternes et guidèrent autrefois les voyageurs dans la nuit d'hiver.",
+                items: [
+                    { name: "Ramure sculptée en or scintillant", price: "Légende" },
+                    { name: "Collier de grelots cristallins", price: "Mélodie" },
+                    { name: "Pas silencieux sur le marbre glacé", price: "Grâce" }
+                ],
+                toastMsg: "Les bois dorés du grand cerf blanc scintillent de mille feux ! 🦌✨"
+            },
+            {
+                id: "char-pingouin",
+                name: "Sylvestre, le Pingouin Majordome",
+                category: "Maître de Cérémonie",
+                icon: "🐧",
+                shortLabel: "Pingouin Blanc & Or",
+                listTitle: "Son élégance polaire :",
+                description: "Toujours tiré à quatre épingles avec son plastron doré brillant, ses ailes bordées d'or et son nœud papillon festif, Sylvestre orchestre les illuminations de la place centrale.",
+                items: [
+                    { name: "Nœud papillon d'apparat en or", price: "Chic" },
+                    { name: "Danse joyeuse sur la glace", price: "Spectacle" },
+                    { name: "Accueil gourmand devant les chalets", price: "Joie" }
+                ],
+                toastMsg: "Le petit pingouin or et blanc bat des ailes avec enthousiasme ! 🐧"
+            },
+            {
+                id: "char-lievre",
+                name: "Basile, le Lièvre des Glaces",
+                category: "Éclaireur Féerique",
+                icon: "🐇",
+                shortLabel: "Lièvre Blanc & Or",
+                listTitle: "Ses trouvailles magiques :",
+                description: "Vif et curieux, ce lièvre au pelage immaculé porte un ruban doré autour du cou et de longues oreilles soulignées d'or. Il veille sur les cadeaux déposés au pied du grand sapin.",
+                items: [
+                    { name: "Ruban de satin doré noué à la main", price: "Charme" },
+                    { name: "Veilleur des paquets cadeaux", price: "Surprise" },
+                    { name: "Bond léger dans la poudreuse", price: "Éclat" }
+                ],
+                toastMsg: "Le lièvre blanc et or dresse ses longues oreilles scintillantes ! 🐇"
+            }
+        ];
+
+        // ==========================================
+        // 2. VARIABLES GLOBALES & INITIALISATION 3D
+        // ==========================================
+        let scene, camera, renderer;
+        let clock = new THREE.Clock();
+        
+        // Groupes et objets interactifs
+        const interactiveMeshes = [];
+        const animatedCharacters = [];
+        const garlandBulbs = [];
+        const warmLights = [];
+        const lanternLights = [];
+        let treeStarMesh, treeStarLight;
+        let snowSystem, magicTrailSystem;
+        let lightsEnabled = true;
+        let lightIntensityMultiplier = 1.2;
+
+        // Variables de contrôle caméra (Orbite fluide manuelle)
+        let isDragging = false;
+        let previousMousePosition = { x: 0, y: 0 };
+        let cameraAngle = 0; // Angle horizontal
+        let cameraElevation = 0.32; // Angle vertical
+        let cameraRadius = 23;
+        let targetCameraAngle = 0;
+        let targetCameraElevation = 0.32;
+        let targetCameraRadius = 23;
+
+        // Raycasting & Survol souris
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2(-999, -999);
+        const mouseWorldPos = new THREE.Vector3(0, 2, 0);
+        let hoveredChaletData = null;
+        let dragDistance = 0;
+
+        // Audio Tone.js
+        let isAudioPlaying = false;
+        let musicSynth = null;
+        let chimeSynth = null;
+        let musicSequence = null;
+
+        /**
+         * Crée une texture circulaire douce et brillante générée procéduralement (zéro image externe)
+         */
+        function createGlowTexture(innerColor, outerColor) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 64;
+            canvas.height = 64;
+            const ctx = canvas.getContext('2d');
+            const gradient = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+            gradient.addColorStop(0, innerColor);
+            gradient.addColorStop(0.4, outerColor);
+            gradient.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, 64, 64);
+            const texture = new THREE.CanvasTexture(canvas);
+            return texture;
+        }
+
+        const snowTexture = createGlowTexture('rgba(255, 255, 255, 1)', 'rgba(240, 248, 255, 0.5)');
+        const goldSparkleTexture = createGlowTexture('rgba(255, 252, 220, 1)', 'rgba(243, 198, 79, 0.6)');
+
+        /**
+         * Initialise la scène complète au chargement de la fenêtre
+         */
+        function initScene() {
+            const container = document.getElementById('canvas-container');
+
+            // 1. Scène & Brouillard hivernal bleu nuit profond pour faire ressortir l'or et le blanc
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x0a101d);
+            scene.fog = new THREE.FogExp2(0x0d1526, 0.022);
+
+            // 2. Caméra
+            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 120);
+            updateCameraPosition(true);
+
+            // 3. Renderer avec ombres douces et encodage lumineux
+            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.15;
+            container.appendChild(renderer.domElement);
+
+            // 4. Éclairage global (Clair de lune bleuté doux + lumière d'ambiance chaude)
+            const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x3b2f1e, 0.65);
+            scene.add(hemiLight);
+
+            const moonLight = new THREE.DirectionalLight(0xe0f2fe, 0.75);
+            moonLight.position.set(15, 28, 18);
+            moonLight.castShadow = true;
+            moonLight.shadow.mapSize.width = 1024;
+            moonLight.shadow.mapSize.height = 1024;
+            moonLight.shadow.camera.near = 5;
+            moonLight.shadow.camera.far = 65;
+            const d = 22;
+            moonLight.shadow.camera.left = -d;
+            moonLight.shadow.camera.right = d;
+            moonLight.shadow.camera.top = d;
+            moonLight.shadow.camera.bottom = -d;
+            scene.add(moonLight);
+
+            // 5. Construction des éléments du marché
+            buildGroundAndPlaza();
+            buildGrandWhiteTree();
+            buildMarketChalets();
+            buildGoldenLanterns();
+            buildFestiveCharacters();
+            buildBackgroundTrees();
+            buildSnowfall();
+            buildMagicMouseParticles();
+
+            // 6. Événements
+            setupEvents();
+
+            // 7. Démarrer la boucle d'animation
+            animate();
+        }
+
+        // ==========================================
+        // 3. CONSTRUCTION DE L'ENVIRONNEMENT 3D
+        // ==========================================
+
+        /**
+         * Crée le sol enneigé, la place centrale et les allées bordées d'or
+         */
+        function buildGroundAndPlaza() {
+            // Manteau neigeux principal
+            const groundGeo = new THREE.CircleGeometry(55, 64);
+            const groundMat = new THREE.MeshStandardMaterial({
+                color: 0xf8fafc,
+                roughness: 0.75,
+                metalness: 0.08
+            });
+            const ground = new THREE.Mesh(groundGeo, groundMat);
+            ground.rotation.x = -Math.PI / 2;
+            ground.receiveShadow = true;
+            scene.add(ground);
+
+            // Place centrale en marbre blanc glacé
+            const plazaGeo = new THREE.CylinderGeometry(12.5, 12.8, 0.08, 64);
+            const plazaMat = new THREE.MeshStandardMaterial({
+                color: 0xffffff,
+                roughness: 0.35,
+                metalness: 0.15
+            });
+            const plaza = new THREE.Mesh(plazaGeo, plazaMat);
+            plaza.position.y = 0.02;
+            plaza.receiveShadow = true;
+            scene.add(plaza);
+
+            // Anneau doré incrusté autour de la place centrale
+            const ringGeo = new THREE.RingGeometry(12.2, 12.55, 64);
+            const ringMat = new THREE.MeshStandardMaterial({
+                color: 0xf3c64f,
+                emissive: 0xd4a024,
+                emissiveIntensity: 0.4,
+                roughness: 0.25,
+                metalness: 0.85
+            });
+            const ring = new THREE.Mesh(ringGeo, ringMat);
+            ring.rotation.x = -Math.PI / 2;
+            ring.position.y = 0.065;
+            scene.add(ring);
+
+            // Petit muret circulaire enneigé autour du grand sapin
+            const treeBaseGeo = new THREE.CylinderGeometry(2.6, 2.9, 0.45, 32);
+            const treeBaseMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 });
+            const treeBase = new THREE.Mesh(treeBaseGeo, treeBaseMat);
+            treeBase.position.y = 0.22;
+            treeBase.receiveShadow = true;
+            treeBase.castShadow = true;
+            scene.add(treeBase);
+
+            // Bordure dorée du socle du sapin
+            const baseTrimGeo = new THREE.TorusGeometry(2.62, 0.06, 12, 48);
+            const baseTrimMat = new THREE.MeshStandardMaterial({
+                color: 0xf6d365,
+                metalness: 0.8,
+                roughness: 0.2
+            });
+            const baseTrim = new THREE.Mesh(baseTrimGeo, baseTrimMat);
+            baseTrim.rotation.x = Math.PI / 2;
+            baseTrim.position.y = 0.44;
+            scene.add(baseTrim);
+        }
+
+        /**
+         * Construit le majestueux sapin de Noël blanc avec guirlandes spirales dorées et étoile lumineuse
+         */
+        function buildGrandWhiteTree() {
+            const treeGroup = new THREE.Group();
+            treeGroup.position.set(0, 0.4, 0);
+
+            // Matériaux blanc pur givré et or brillant
+            const whiteFoliageMat = new THREE.MeshStandardMaterial({
+                color: 0xffffff,
+                emissive: 0x1e293b,
+                emissiveIntensity: 0.15,
+                roughness: 0.55,
+                metalness: 0.05
+            });
+
+            const goldMat = new THREE.MeshStandardMaterial({
+                color: 0xf6d365,
+                emissive: 0xd97706,
+                emissiveIntensity: 0.35,
+                roughness: 0.2,
+                metalness: 0.85
+            });
+
+            const pearlMat = new THREE.MeshStandardMaterial({
+                color: 0xfffbeb,
+                emissive: 0xfef3c7,
+                emissiveIntensity: 0.2,
+                roughness: 0.15,
+                metalness: 0.3
+            });
+
+            // 6 étages coniques superposés pour un sapin touffu et élancé
+            const tiers = 6;
+            const totalHeight = 9.2;
+            for (let i = 0; i < tiers; i++) {
+                const progress = i / tiers;
+                const radius = 3.2 * (1 - progress * 0.78);
+                const height = 2.6 * (1 - progress * 0.25);
+                const yPos = 1.1 + i * 1.32;
+
+                const coneGeo = new THREE.ConeGeometry(radius, height, 24);
+                const cone = new THREE.Mesh(coneGeo, whiteFoliageMat);
+                cone.position.y = yPos;
+                cone.castShadow = true;
+                cone.receiveShadow = true;
+                treeGroup.add(cone);
+
+                // Boules de Noël or et perle disposées autour de chaque étage
+                const ornamentCount = Math.max(5, Math.floor(14 * (1 - progress * 0.65)));
+                for (let j = 0; j < ornamentCount; j++) {
+                    const angle = (j / ornamentCount) * Math.PI * 2 + i * 0.5;
+                    const orbRadius = radius * 0.88;
+                    const orbGeo = new THREE.SphereGeometry(0.14 - progress * 0.03, 12, 12);
+                    const orb = new THREE.Mesh(orbGeo, j % 2 === 0 ? goldMat : pearlMat);
+                    orb.position.set(
+                        Math.cos(angle) * orbRadius,
+                        yPos - height * 0.35,
+                        Math.sin(angle) * orbRadius
+                    );
+                    treeGroup.add(orb);
+                }
+            }
+
+            // Guirlande lumineuse dorée en spirale ascendante autour du sapin
+            const spiralPoints = 110;
+            const bulbGeo = new THREE.SphereGeometry(0.085, 8, 8);
+            for (let i = 0; i < spiralPoints; i++) {
+                const t = i / spiralPoints;
+                const angle = t * Math.PI * 10; // 5 tours complets
+                const y = 0.5 + t * 8.4;
+                const r = 3.15 * (1 - t * 0.88);
+
+                const bulbMat = new THREE.MeshBasicMaterial({ color: 0xffe484 });
+                const bulb = new THREE.Mesh(bulbGeo, bulbMat);
+                bulb.position.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
+                treeGroup.add(bulb);
+
+                garlandBulbs.push({
+                    mesh: bulb,
+                    phase: i * 0.25,
+                    baseScale: 1
+                });
+            }
+
+            // Étoile dorée sculptée au sommet
+            const starGroup = new THREE.Group();
+            starGroup.position.set(0, 9.65, 0);
+
+            const starShape = new THREE.Shape();
+            const outerR = 0.65;
+            const innerR = 0.26;
+            for (let i = 0; i < 10; i++) {
+                const r = i % 2 === 0 ? outerR : innerR;
+                const a = (i / 10) * Math.PI * 2 - Math.PI / 2;
+                if (i === 0) starShape.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+                else starShape.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+            }
+            starShape.closePath();
+
+            const extrudeSettings = { depth: 0.14, bevelEnabled: true, bevelSegments: 2, steps: 1, bevelSize: 0.04, bevelThickness: 0.04 };
+            const starGeo = new THREE.ExtrudeGeometry(starShape, extrudeSettings);
+            starGeo.center();
+
+            const starMat = new THREE.MeshStandardMaterial({
+                color: 0xfff3b0,
+                emissive: 0xf59e0b,
+                emissiveIntensity: 1.4,
+                metalness: 0.9,
+                roughness: 0.1
+            });
+
+            treeStarMesh = new THREE.Mesh(starGeo, starMat);
+            starGroup.add(treeStarMesh);
+
+            // Halo lumineux autour de l'étoile
+            const haloMat = new THREE.SpriteMaterial({
+                map: goldSparkleTexture,
+                color: 0xffdf73,
+                transparent: true,
+                blending: THREE.AdditiveBlending,
+                opacity: 0.9
+            });
+            const haloSprite = new THREE.Sprite(haloMat);
+            haloSprite.scale.set(3.2, 3.2, 1);
+            starGroup.add(haloSprite);
+
+            // Lumière ponctuelle irradiant depuis le sommet du sapin
+            treeStarLight = new THREE.PointLight(0xffd166, 2.2, 22);
+            treeStarLight.position.set(0, 0, 0);
+            starGroup.add(treeStarLight);
+            warmLights.push({ light: treeStarLight, baseIntensity: 2.2 });
+
+            treeGroup.add(starGroup);
+
+            // Cadeaux emballés blanc et or au pied du sapin
+            const giftPositions = [
+                { x: 1.5, z: 1.4, w: 0.7, h: 0.55, d: 0.7, ry: 0.4, white: true },
+                { x: -1.6, z: 1.2, w: 0.85, h: 0.45, d: 0.65, ry: -0.3, white: false },
+                { x: 1.1, z: -1.7, w: 0.6, h: 0.65, d: 0.6, ry: 0.8, white: false },
+                { x: -1.3, z: -1.5, w: 0.75, h: 0.5, d: 0.75, ry: 0.2, white: true }
+            ];
+
+            giftPositions.forEach(g => {
+                const boxGeo = new THREE.BoxGeometry(g.w, g.h, g.d);
+                const boxMat = new THREE.MeshStandardMaterial({
+                    color: g.white ? 0xffffff : 0xeab308,
+                    roughness: 0.3,
+                    metalness: g.white ? 0.1 : 0.6
+                });
+                const box = new THREE.Mesh(boxGeo, boxMat);
+                box.position.set(g.x, g.h / 2, g.z);
+                box.rotation.y = g.ry;
+                box.castShadow = true;
+
+                // Ruban croisé
+                const ribbonMat = new THREE.MeshStandardMaterial({
+                    color: g.white ? 0xd97706 : 0xffffff,
+                    metalness: 0.7,
+                    roughness: 0.2
+                });
+                const rib1 = new THREE.Mesh(new THREE.BoxGeometry(g.w + 0.03, g.h + 0.02, 0.1), ribbonMat);
+                const rib2 = new THREE.Mesh(new THREE.BoxGeometry(0.1, g.h + 0.02, g.d + 0.03), ribbonMat);
+                box.add(rib1, rib2);
+
+                treeGroup.add(box);
+            });
+
+            scene.add(treeGroup);
+        }
+
+        /**
+         * Construit les 5 chalets en bois blanc disposés en arc de cercle autour de la place
+         */
+        function buildMarketChalets() {
+            const radius = 9.2;
+            // Angles répartis harmonieusement autour du sapin central
+            const angles = [
+                -Math.PI * 0.75,
+                -Math.PI * 0.38,
+                0,
+                Math.PI * 0.38,
+                Math.PI * 0.75
+            ];
+
+            // Matériaux partagés haute qualité
+            const whiteWoodMat = new THREE.MeshStandardMaterial({
+                color: 0xf8fafc,
+                roughness: 0.65,
+                metalness: 0.05
+            });
+
+            const goldTrimMat = new THREE.MeshStandardMaterial({
+                color: 0xf3c64f,
+                emissive: 0xb45309,
+                emissiveIntensity: 0.25,
+                roughness: 0.25,
+                metalness: 0.85
+            });
+
+            const snowRoofMat = new THREE.MeshStandardMaterial({
+                color: 0xffffff,
+                roughness: 0.45,
+                metalness: 0.05
+            });
+
+            const warmInteriorMat = new THREE.MeshStandardMaterial({
+                color: 0xffedd5,
+                emissive: 0xf59e0b,
+                emissiveIntensity: 0.85,
+                roughness: 0.4
+            });
+
+            CHALETS_DATA.forEach((data, idx) => {
+                const angle = angles[idx];
+                const chaletGroup = new THREE.Group();
+
+                // Positionnement sur le cercle et orientation vers le centre (le grand sapin)
+                chaletGroup.position.set(Math.sin(angle) * radius, 0, -Math.cos(angle) * radius);
+                chaletGroup.lookAt(0, 0, 0);
+
+                // 1. Corps principal du chalet en bois blanc (3.4 x 2.5 x 2.6)
+                const bodyGeo = new THREE.BoxGeometry(3.4, 2.5, 2.6);
+                const bodyMesh = new THREE.Mesh(bodyGeo, whiteWoodMat);
+                bodyMesh.position.y = 1.25;
+                bodyMesh.castShadow = true;
+                bodyMesh.receiveShadow = true;
+                chaletGroup.add(bodyMesh);
+
+                // Baguettes d'angle dorées élégantes
+                const cornerPositions = [
+                    [-1.71, 1.25, 1.31], [1.71, 1.25, 1.31],
+                    [-1.71, 1.25, -1.31], [1.71, 1.25, -1.31]
+                ];
+                cornerPositions.forEach(pos => {
+                    const post = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.52, 0.1), goldTrimMat);
+                    post.position.set(...pos);
+                    chaletGroup.add(post);
+                });
+
+                // 2. Grande ouverture de comptoir lumineuse à l'avant (+Z local)
+                const windowGeo = new THREE.PlaneGeometry(2.5, 1.15);
+                const windowMesh = new THREE.Mesh(windowGeo, warmInteriorMat);
+                windowMesh.position.set(0, 1.55, 1.31);
+                chaletGroup.add(windowMesh);
+
+                // Comptoir de service en bois blanc et bordure dorée
+                const counterGeo = new THREE.BoxGeometry(2.8, 0.12, 0.55);
+                const counterMesh = new THREE.Mesh(counterGeo, whiteWoodMat);
+                counterMesh.position.set(0, 0.96, 1.48);
+                counterMesh.castShadow = true;
+                chaletGroup.add(counterMesh);
+
+                const counterGoldEdge = new THREE.Mesh(new THREE.BoxGeometry(2.84, 0.05, 0.58), goldTrimMat);
+                counterGoldEdge.position.set(0, 0.96, 1.48);
+                chaletGroup.add(counterGoldEdge);
+
+                // Petits articles gourmands / décoratifs posés sur le comptoir
+                for (let k = -1; k <= 1; k++) {
+                    const itemProp = new THREE.Mesh(
+                        new THREE.CylinderGeometry(0.11, 0.09, 0.22, 12),
+                        k === 0 ? goldTrimMat : whiteWoodMat
+                    );
+                    itemProp.position.set(k * 0.65, 1.12, 1.5);
+                    chaletGroup.add(itemProp);
+                }
+
+                // 3. Toit à deux pans recouvert d'une épaisse couche de neige blanche
+                const roofGroup = new THREE.Group();
+                roofGroup.position.set(0, 2.5, 0);
+
+                // Pignon triangulaire avant et arrière
+                const gableShape = new THREE.Shape();
+                gableShape.moveTo(-1.75, 0);
+                gableShape.lineTo(1.75, 0);
+                gableShape.lineTo(0, 1.15);
+                gableShape.closePath();
+
+                const gableGeo = new THREE.ExtrudeGeometry(gableShape, { depth: 2.65, bevelEnabled: false });
+                gableGeo.translate(0, 0, -1.325);
+                const gableMesh = new THREE.Mesh(gableGeo, whiteWoodMat);
+                gableMesh.castShadow = true;
+                roofGroup.add(gableMesh);
+
+                // Deux pans de toit enneigés débordants
+                const slopeLength = 2.25;
+                const slopeAngle = Math.atan2(1.15, 1.75);
+                const roofLeft = new THREE.Mesh(new THREE.BoxGeometry(slopeLength, 0.22, 3.15), snowRoofMat);
+                roofLeft.position.set(-0.92, 0.62, 0.1);
+                roofLeft.rotation.z = slopeAngle;
+                roofLeft.castShadow = true;
+
+                const roofRight = new THREE.Mesh(new THREE.BoxGeometry(slopeLength, 0.22, 3.15), snowRoofMat);
+                roofRight.position.set(0.92, 0.62, 0.1);
+                roofRight.rotation.z = -slopeAngle;
+                roofRight.castShadow = true;
+
+                roofGroup.add(roofLeft, roofRight);
+
+                // Faîtage doré au sommet du toit
+                const ridge = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 3.2, 8), goldTrimMat);
+                ridge.rotation.x = Math.PI / 2;
+                ridge.position.set(0, 1.22, 0.1);
+                roofGroup.add(ridge);
+
+                // 4. Guirlande lumineuse dorée le long de l'avant-toit
+                const bulbGeo = new THREE.SphereGeometry(0.065, 8, 8);
+                const bulbMat = new THREE.MeshBasicMaterial({ color: 0xffe07d });
+                const numBulbs = 13;
+                for (let b = 0; b < numBulbs; b++) {
+                    const t = b / (numBulbs - 1); // 0 à 1 de gauche à droite
+                    const bx = -1.75 + t * 3.5;
+                    const by = (1 - Math.abs(t - 0.5) * 2) * 1.12;
+                    const bulb = new THREE.Mesh(bulbGeo, bulbMat);
+                    bulb.position.set(bx, by, 1.66);
+                    roofGroup.add(bulb);
+                    garlandBulbs.push({ mesh: bulb, phase: b * 0.4 + idx, baseScale: 1 });
+                }
+
+                // Couronne de Noël dorée suspendue sous le pignon
+                const wreath = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.06, 10, 24), goldTrimMat);
+                wreath.position.set(0, 0.48, 1.36);
+                roofGroup.add(wreath);
+
+                chaletGroup.add(roofGroup);
+
+                // 5. Lumière chaude rayonnant depuis le comptoir du chalet
+                const chaletLight = new THREE.PointLight(0xffb703, 1.35, 8.5);
+                chaletLight.position.set(0, 1.7, 1.8);
+                chaletGroup.add(chaletLight);
+                warmLights.push({ light: chaletLight, baseIntensity: 1.35 });
+
+                // 6. Hitbox invisible englobante pour faciliter le clic/survol sur mobile et desktop
+                const hitBoxGeo = new THREE.BoxGeometry(3.8, 3.8, 3.4);
+                const hitBoxMat = new THREE.MeshBasicMaterial({ visible: false });
+                const hitBox = new THREE.Mesh(hitBoxGeo, hitBoxMat);
+                hitBox.position.y = 1.9;
+                hitBox.userData = { entityData: data, parentGroup: chaletGroup };
+                chaletGroup.add(hitBox);
+                interactiveMeshes.push(hitBox);
+
+                scene.add(chaletGroup);
+            });
+        }
+
+        /**
+         * Construit les lampadaires dorés autour de la place centrale
+         */
+        function buildGoldenLanterns() {
+            const lanternAngles = [
+                -Math.PI * 0.56,
+                -Math.PI * 0.19,
+                Math.PI * 0.19,
+                Math.PI * 0.56,
+                Math.PI * 0.92,
+                -Math.PI * 0.92
+            ];
+            const radius = 11.4;
+
+            const goldMat = new THREE.MeshStandardMaterial({
+                color: 0xf6d365,
+                metalness: 0.85,
+                roughness: 0.2
+            });
+
+            const glassMat = new THREE.MeshBasicMaterial({
+                color: 0xfff3b0
+            });
+
+            lanternAngles.forEach(angle => {
+                const lanternGroup = new THREE.Group();
+                lanternGroup.position.set(Math.sin(angle) * radius, 0, -Math.cos(angle) * radius);
+
+                // Socle & fût fin doré
+                const base = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.24, 0.35, 12), goldMat);
+                base.position.y = 0.175;
+                base.castShadow = true;
+
+                const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, 2.7, 10), goldMat);
+                pole.position.y = 1.5;
+                pole.castShadow = true;
+
+                // Tête de lanterne vitrée lumineuse
+                const lanternBox = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.18, 0.45, 6), glassMat);
+                lanternBox.position.y = 3.0;
+
+                // Chapeau pointu doré
+                const cap = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.28, 6), goldMat);
+                cap.position.y = 3.35;
+
+                // Halo lumineux
+                const haloMat = new THREE.SpriteMaterial({
+                    map: goldSparkleTexture,
+                    color: 0xffd166,
+                    transparent: true,
+                    blending: THREE.AdditiveBlending,
+                    opacity: 0.65
+                });
+                const halo = new THREE.Sprite(haloMat);
+                halo.position.y = 3.0;
+                halo.scale.set(2.2, 2.2, 1);
+                lanternLights.push(halo);
+
+                // Lumière chaude
+                const light = new THREE.PointLight(0xffca3a, 1.1, 10);
+                light.position.set(0, 3.0, 0);
+                warmLights.push({ light, baseIntensity: 1.1 });
+
+                lanternGroup.add(base, pole, lanternBox, cap, halo, light);
+                scene.add(lanternGroup);
+            });
+        }
+
+        /**
+         * Construit et place les 5 personnages sculptés en thème Or & Blanc autour de la place
+         */
+        function buildFestiveCharacters() {
+            const pureWhiteMat = new THREE.MeshStandardMaterial({
+                color: 0xffffff,
+                roughness: 0.42,
+                metalness: 0.08
+            });
+
+            const softCreamMat = new THREE.MeshStandardMaterial({
+                color: 0xfffbeb,
+                roughness: 0.5,
+                metalness: 0.05
+            });
+
+            const richGoldMat = new THREE.MeshStandardMaterial({
+                color: 0xf6d365,
+                emissive: 0xd97706,
+                emissiveIntensity: 0.32,
+                roughness: 0.22,
+                metalness: 0.88
+            });
+
+            const darkEyeMat = new THREE.MeshStandardMaterial({
+                color: 0x1e293b,
+                roughness: 0.15,
+                metalness: 0.4
+            });
+
+            // Helper pour attacher une hitbox interactive et enregistrer l'animation
+            function registerCharacter(group, data, hitRadius, hitHeight, animType) {
+                const hitBox = new THREE.Mesh(
+                    new THREE.CylinderGeometry(hitRadius, hitRadius, hitHeight, 12),
+                    new THREE.MeshBasicMaterial({ visible: false })
+                );
+                hitBox.position.y = hitHeight / 2;
+                hitBox.userData = { entityData: data, parentGroup: group };
+                group.add(hitBox);
+                interactiveMeshes.push(hitBox);
+
+                animatedCharacters.push({
+                    group,
+                    baseY: group.position.y,
+                    baseRotY: group.rotation.y,
+                    phase: Math.random() * Math.PI * 2,
+                    animType
+                });
+                scene.add(group);
+            }
+
+            // 1. SAINT NICOLAS OR & BLANC (Près du grand sapin, accueillant les visiteurs)
+            const stNicGroup = new THREE.Group();
+            stNicGroup.position.set(-3.1, 0.06, 3.6);
+            stNicGroup.rotation.y = 0.55;
+
+            // Long manteau épiscopal blanc conique
+            const robe = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.58, 1.55, 20), pureWhiteMat);
+            robe.position.y = 0.78;
+            robe.castShadow = true;
+            stNicGroup.add(robe);
+
+            // Galon doré vertical et ourlet du manteau
+            const robeTrimBottom = new THREE.Mesh(new THREE.TorusGeometry(0.57, 0.035, 8, 24), richGoldMat);
+            robeTrimBottom.rotation.x = Math.PI / 2;
+            robeTrimBottom.position.y = 0.05;
+            const robeFrontBand = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.5, 0.05), richGoldMat);
+            robeFrontBand.position.set(0, 0.78, 0.43);
+            robeFrontBand.rotation.x = -0.16;
+            stNicGroup.add(robeTrimBottom, robeFrontBand);
+
+            // Cape d'épaules blanche bordée d'or
+            const cape = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.48, 0.45, 20), pureWhiteMat);
+            cape.position.y = 1.38;
+            const capeGoldRim = new THREE.Mesh(new THREE.TorusGeometry(0.47, 0.025, 8, 24), richGoldMat);
+            capeGoldRim.rotation.x = Math.PI / 2;
+            capeGoldRim.position.y = 1.16;
+            stNicGroup.add(cape, capeGoldRim);
+
+            // Tête et longue barbe blanche sculptée
+            const nicHead = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 16), softCreamMat);
+            nicHead.position.y = 1.72;
+            const beard = new THREE.Mesh(new THREE.ConeGeometry(0.21, 0.48, 14), pureWhiteMat);
+            beard.rotation.x = Math.PI;
+            beard.position.set(0, 1.48, 0.14);
+            stNicGroup.add(nicHead, beard);
+
+            // Yeux doux
+            const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.024, 8, 8), darkEyeMat);
+            eyeL.position.set(-0.07, 1.75, 0.19);
+            const eyeR = eyeL.clone();
+            eyeR.position.x = 0.07;
+            stNicGroup.add(eyeL, eyeR);
+
+            // Mitre épiscopale blanche et dorée
+            const mitreBase = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.21, 0.24, 16), pureWhiteMat);
+            mitreBase.position.y = 1.98;
+            const mitreTop = new THREE.Mesh(new THREE.ConeGeometry(0.19, 0.3, 16), pureWhiteMat);
+            mitreTop.position.y = 2.24;
+            const mitreBand = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.025, 8, 20), richGoldMat);
+            mitreBand.rotation.x = Math.PI / 2;
+            mitreBand.position.y = 1.88;
+            const mitreCrossV = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.24, 0.03), richGoldMat);
+            mitreCrossV.position.set(0, 2.08, 0.19);
+            const mitreCrossH = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.03, 0.03), richGoldMat);
+            mitreCrossH.position.set(0, 2.11, 0.19);
+            stNicGroup.add(mitreBase, mitreTop, mitreBand, mitreCrossV, mitreCrossH);
+
+            // Crosse épiscopale dorée à la main droite
+            const staffPole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 2.1, 10), richGoldMat);
+            staffPole.position.set(0.52, 1.05, 0.22);
+            const staffHook = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.028, 10, 20, Math.PI * 1.4), richGoldMat);
+            staffHook.position.set(0.52, 2.12, 0.22);
+            stNicGroup.add(staffPole, staffHook);
+
+            registerCharacter(stNicGroup, CHARACTERS_DATA[0], 0.75, 2.45, "sway");
+
+            // 2. OURS POLAIRE BLANC ET OR (À droite du sapin central)
+            const bearGroup = new THREE.Group();
+            bearGroup.position.set(3.4, 0.06, 3.2);
+            bearGroup.rotation.y = -0.65;
+
+            // Corps rond et généreux blanc nacré
+            const bearBody = new THREE.Mesh(new THREE.SphereGeometry(0.62, 20, 20), pureWhiteMat);
+            bearBody.scale.set(1, 1.18, 0.95);
+            bearBody.position.y = 0.78;
+            bearBody.castShadow = true;
+            bearGroup.add(bearBody);
+
+            // Tête d'ours, museau et oreilles rondes bordées d'or
+            const bearHead = new THREE.Mesh(new THREE.SphereGeometry(0.42, 18, 18), pureWhiteMat);
+            bearHead.position.y = 1.62;
+            bearHead.castShadow = true;
+            const snout = new THREE.Mesh(new THREE.SphereGeometry(0.18, 14, 14), softCreamMat);
+            snout.scale.set(1, 0.85, 1.15);
+            snout.position.set(0, 1.54, 0.36);
+            const nose = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), richGoldMat);
+            nose.position.set(0, 1.6, 0.54);
+            bearGroup.add(bearHead, snout, nose);
+
+            [-0.28, 0.28].forEach(ex => {
+                const ear = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 12), pureWhiteMat);
+                ear.position.set(ex, 1.96, 0.02);
+                const earInner = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 10), richGoldMat);
+                earInner.position.set(ex, 1.96, 0.08);
+                bearGroup.add(ear, earInner);
+            });
+
+            // Yeux brillants
+            const bEyeL = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), darkEyeMat);
+            bEyeL.position.set(-0.14, 1.7, 0.36);
+            const bEyeR = bEyeL.clone();
+            bEyeR.position.x = 0.14;
+            bearGroup.add(bEyeL, bEyeR);
+
+            // Écharpe dorée royale nouée autour du cou
+            const scarfRing = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.09, 12, 24), richGoldMat);
+            scarfRing.rotation.x = Math.PI / 2;
+            scarfRing.position.y = 1.28;
+            const scarfTail = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.55, 0.06), richGoldMat);
+            scarfTail.position.set(0.22, 1.02, 0.42);
+            scarfTail.rotation.z = -0.18;
+            scarfTail.rotation.x = -0.2;
+            bearGroup.add(scarfRing, scarfTail);
+
+            // Pattes avant et arrière
+            [[-0.3, 0.22, 0.25], [0.3, 0.22, 0.25]].forEach(p => {
+                const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 0.45, 12), pureWhiteMat);
+                leg.position.set(...p);
+                bearGroup.add(leg);
+            });
+            [[-0.58, 1.05, 0.15], [0.58, 1.05, 0.15]].forEach((p, idx) => {
+                const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.55, 12), pureWhiteMat);
+                arm.position.set(...p);
+                arm.rotation.z = idx === 0 ? 0.45 : -0.45;
+                bearGroup.add(arm);
+            });
+
+            registerCharacter(bearGroup, CHARACTERS_DATA[1], 0.85, 2.15, "breathe");
+
+            // 3. CERF MAJESTUEUX BLANC ET OR (Près des chalets côté gauche)
+            const deerGroup = new THREE.Group();
+            deerGroup.position.set(-5.8, 0.06, -1.8);
+            deerGroup.rotation.y = 0.95;
+
+            // Corps élancé blanc lumineux
+            const deerTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, 1.15, 16), pureWhiteMat);
+            deerTorso.rotation.z = Math.PI / 2;
+            deerTorso.position.set(0, 1.05, 0);
+            deerTorso.castShadow = true;
+            deerGroup.add(deerTorso);
+
+            // Croupe et poitrail arrondis
+            const chest = new THREE.Mesh(new THREE.SphereGeometry(0.34, 14, 14), pureWhiteMat);
+            chest.position.set(0.52, 1.06, 0);
+            const rump = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 14), pureWhiteMat);
+            rump.position.set(-0.52, 1.05, 0);
+            deerGroup.add(chest, rump);
+
+            // 4 Pattes fines avec sabots dorés
+            const legCoords = [[0.44, 0.18], [0.44, -0.18], [-0.44, 0.18], [-0.44, -0.18]];
+            legCoords.forEach(([lx, lz]) => {
+                const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.05, 0.95, 10), pureWhiteMat);
+                leg.position.set(lx, 0.52, lz);
+                leg.castShadow = true;
+                const hoof = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 0.1, 10), richGoldMat);
+                hoof.position.set(lx, 0.05, lz);
+                deerGroup.add(leg, hoof);
+            });
+
+            // Cou dressé, collier doré et tête noble
+            const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.24, 0.72, 14), pureWhiteMat);
+            neck.position.set(0.68, 1.48, 0);
+            neck.rotation.z = -0.32;
+            const collar = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.03, 8, 20), richGoldMat);
+            collar.position.set(0.62, 1.32, 0);
+            collar.rotation.y = Math.PI / 2;
+            collar.rotation.x = 0.35;
+
+            const deerHead = new THREE.Mesh(new THREE.SphereGeometry(0.21, 14, 14), pureWhiteMat);
+            deerHead.scale.set(1.35, 0.95, 0.95);
+            deerHead.position.set(0.88, 1.82, 0);
+            const deerNose = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), richGoldMat);
+            deerNose.position.set(1.14, 1.8, 0);
+            deerGroup.add(neck, collar, deerHead, deerNose);
+
+            // Grands bois dorés sculptés symétriques
+            [-0.12, 0.12].forEach(az => {
+                const antlerMain = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.035, 0.75, 8), richGoldMat);
+                antlerMain.position.set(0.82, 2.25, az * 1.6);
+                antlerMain.rotation.x = az * 1.4;
+                antlerMain.rotation.z = 0.22;
+
+                const branch1 = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.024, 0.35, 8), richGoldMat);
+                branch1.position.set(0.92, 2.25, az * 2.1);
+                branch1.rotation.z = -0.65;
+
+                const branch2 = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.022, 0.32, 8), richGoldMat);
+                branch2.position.set(0.78, 2.42, az * 2.4);
+                branch2.rotation.z = 0.55;
+
+                deerGroup.add(antlerMain, branch1, branch2);
+            });
+
+            registerCharacter(deerGroup, CHARACTERS_DATA[2], 0.95, 2.55, "nod");
+
+            // 4. PINGOUIN OR & BLANC (Près des chalets gourmands à droite)
+            const penguinGroup = new THREE.Group();
+            penguinGroup.position.set(5.4, 0.06, -1.6);
+            penguinGroup.rotation.y = -0.85;
+
+            // Corps ovoïde blanc nacré
+            const pengBody = new THREE.Mesh(new THREE.SphereGeometry(0.38, 18, 18), pureWhiteMat);
+            pengBody.scale.set(1, 1.45, 0.92);
+            pengBody.position.y = 0.58;
+            pengBody.castShadow = true;
+            penguinGroup.add(pengBody);
+
+            // Plastron doré scintillant sur le ventre
+            const bellyGold = new THREE.Mesh(new THREE.SphereGeometry(0.34, 16, 16), richGoldMat);
+            bellyGold.scale.set(0.82, 1.25, 0.5);
+            bellyGold.position.set(0, 0.55, 0.22);
+            penguinGroup.add(bellyGold);
+
+            // Tête et bec doré
+            const pengHead = new THREE.Mesh(new THREE.SphereGeometry(0.27, 16, 16), pureWhiteMat);
+            pengHead.position.y = 1.18;
+            const beak = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.22, 10), richGoldMat);
+            beak.rotation.x = Math.PI / 2;
+            beak.position.set(0, 1.15, 0.32);
+            penguinGroup.add(pengHead, beak);
+
+            // Yeux et petit chapeau festif doré
+            const pEyeL = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), darkEyeMat);
+            pEyeL.position.set(-0.1, 1.23, 0.23);
+            const pEyeR = pEyeL.clone();
+            pEyeR.position.x = 0.1;
+            const topHat = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 0.22, 14), richGoldMat);
+            topHat.position.set(0.04, 1.48, 0);
+            topHat.rotation.z = -0.15;
+            const hatBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.03, 14), pureWhiteMat);
+            hatBrim.position.set(0.03, 1.38, 0);
+            hatBrim.rotation.z = -0.15;
+            penguinGroup.add(pEyeL, pEyeR, topHat, hatBrim);
+
+            // Nœud papillon doré
+            const bowL = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.12, 8), richGoldMat);
+            bowL.rotation.z = -Math.PI / 2;
+            bowL.position.set(-0.06, 0.96, 0.3);
+            const bowR = bowL.clone();
+            bowR.rotation.z = Math.PI / 2;
+            bowR.position.x = 0.06;
+            penguinGroup.add(bowL, bowR);
+
+            // Ailes dorées et pattes palmées dorées
+            [-0.4, 0.4].forEach((wx, idx) => {
+                const wing = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 12), richGoldMat);
+                wing.scale.set(0.45, 2.4, 0.9);
+                wing.position.set(wx, 0.65, 0);
+                wing.rotation.z = idx === 0 ? 0.25 : -0.25;
+                penguinGroup.add(wing);
+            });
+            [-0.15, 0.15].forEach(fx => {
+                const foot = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.05, 0.26), richGoldMat);
+                foot.position.set(fx, 0.03, 0.1);
+                penguinGroup.add(foot);
+            });
+
+            registerCharacter(penguinGroup, CHARACTERS_DATA[3], 0.6, 1.65, "waddle");
+
+            // 5. LIÈVRE BLANC ET OR (Près des cadeaux et de l'entrée de la place)
+            const hareGroup = new THREE.Group();
+            hareGroup.position.set(1.4, 0.06, 4.9);
+            hareGroup.rotation.y = -0.35;
+
+            // Corps assis élancé blanc doux
+            const hareBody = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 16), pureWhiteMat);
+            hareBody.scale.set(0.9, 1.35, 1.05);
+            hareBody.position.y = 0.38;
+            hareBody.castShadow = true;
+            hareGroup.add(hareBody);
+
+            // Queue pompon dorée
+            const tail = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 10), richGoldMat);
+            tail.position.set(0, 0.22, -0.28);
+            hareGroup.add(tail);
+
+            // Tête, museau et ruban doré autour du cou
+            const hareHead = new THREE.Mesh(new THREE.SphereGeometry(0.21, 14, 14), pureWhiteMat);
+            hareHead.scale.set(0.92, 1.05, 1.15);
+            hareHead.position.set(0, 0.82, 0.06);
+            const hareNose = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), richGoldMat);
+            hareNose.position.set(0, 0.82, 0.29);
+            const neckRibbon = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.032, 8, 18), richGoldMat);
+            neckRibbon.rotation.x = Math.PI / 2;
+            neckRibbon.position.set(0, 0.64, 0.03);
+            hareGroup.add(hareHead, hareNose, neckRibbon);
+
+            // Longues oreilles blanches avec intérieur doré
+            [-0.09, 0.09].forEach((ex, idx) => {
+                const earOuter = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.56, 10), pureWhiteMat);
+                earOuter.position.set(ex, 1.24, -0.02);
+                earOuter.rotation.z = idx === 0 ? 0.12 : -0.12;
+                earOuter.rotation.x = -0.1;
+
+                const earGold = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.032, 0.46, 8), richGoldMat);
+                earGold.position.set(ex, 1.23, 0.015);
+                earGold.rotation.z = idx === 0 ? 0.12 : -0.12;
+                earGold.rotation.x = -0.1;
+
+                hareGroup.add(earOuter, earGold);
+            });
+
+            // Yeux vifs
+            const hEyeL = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 8), darkEyeMat);
+            hEyeL.position.set(-0.11, 0.87, 0.21);
+            const hEyeR = hEyeL.clone();
+            hEyeR.position.x = 0.11;
+            hareGroup.add(hEyeL, hEyeR);
+
+            registerCharacter(hareGroup, CHARACTERS_DATA[4], 0.5, 1.55, "hop");
+        }
+
+        /**
+         * Ajoute quelques sapins blancs enneigés en arrière-plan pour encadrer la scène
+         */
+        function buildBackgroundTrees() {
+            const bgTreeMat = new THREE.MeshStandardMaterial({
+                color: 0xe2e8f0,
+                roughness: 0.7
+            });
+
+            const coords = [
+                [-14, -8], [-12, -13], [-6, -15], [6, -15], [12, -13], [14, -8],
+                [-15, 3], [15, 3], [-11, 11], [11, 11]
+            ];
+
+            coords.forEach(([x, z], idx) => {
+                const scale = 0.75 + (idx % 3) * 0.25;
+                const tree = new THREE.Group();
+                tree.position.set(x, 0, z);
+                tree.scale.set(scale, scale, scale);
+
+                for (let i = 0; i < 4; i++) {
+                    const cone = new THREE.Mesh(
+                        new THREE.ConeGeometry(1.8 - i * 0.35, 2.1, 14),
+                        bgTreeMat
+                    );
+                    cone.position.y = 1.1 + i * 1.15;
+                    cone.castShadow = true;
+                    tree.add(cone);
+                }
+                scene.add(tree);
+            });
+        }
+
+        /**
+         * Crée la chute de neige douce et scintillante (flocons blancs et poussière d'or)
+         */
+        function buildSnowfall() {
+            const particleCount = 1200;
+            const geometry = new THREE.BufferGeometry();
+            const positions = new Float32Array(particleCount * 3);
+            const colors = new Float32Array(particleCount * 3);
+            const speeds = new Float32Array(particleCount);
+
+            const colorWhite = new THREE.Color(0xffffff);
+            const colorGold = new THREE.Color(0xffe07d);
+
+            for (let i = 0; i < particleCount; i++) {
+                positions[i * 3] = (Math.random() - 0.5) * 44;
+                positions[i * 3 + 1] = Math.random() * 20;
+                positions[i * 3 + 2] = (Math.random() - 0.5) * 44;
+
+                // 25% des flocons ont un reflet doré féerique
+                const c = Math.random() < 0.25 ? colorGold : colorWhite;
+                colors[i * 3] = c.r;
+                colors[i * 3 + 1] = c.g;
+                colors[i * 3 + 2] = c.b;
+
+                speeds[i] = 0.6 + Math.random() * 1.1;
+            }
+
+            geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+            geometry.userData = { speeds };
+
+            const material = new THREE.PointsMaterial({
+                size: 0.24,
+                map: snowTexture,
+                vertexColors: true,
+                transparent: true,
+                opacity: 0.9,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending
+            });
+
+            snowSystem = new THREE.Points(geometry, material);
+            scene.add(snowSystem);
+        }
+
+        /**
+         * Crée un système de particules d'étoiles dorées qui suivent le curseur de la souris
+         */
+        function buildMagicMouseParticles() {
+            const count = 60;
+            const geometry = new THREE.BufferGeometry();
+            const positions = new Float32Array(count * 3);
+            const alphas = new Float32Array(count);
+
+            for (let i = 0; i < count; i++) {
+                positions[i * 3] = 0;
+                positions[i * 3 + 1] = -10; // Caché initialement
+                positions[i * 3 + 2] = 0;
+                alphas[i] = 0;
+            }
+
+            geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            geometry.userData = {
+                velocities: Array.from({ length: count }, () => new THREE.Vector3()),
+                life: new Float32Array(count),
+                cursorIdx: 0
+            };
+
+            const material = new THREE.PointsMaterial({
+                size: 0.42,
+                map: goldSparkleTexture,
+                color: 0xffe07d,
+                transparent: true,
+                opacity: 0.95,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending
+            });
+
+            magicTrailSystem = new THREE.Points(geometry, material);
+            scene.add(magicTrailSystem);
+        }
+
+        /**
+         * Émet une particule dorée à la position 3D du curseur
+         */
+        function spawnMagicSparkle(worldPoint) {
+            if (!magicTrailSystem) return;
+            const posAttr = magicTrailSystem.geometry.attributes.position;
+            const data = magicTrailSystem.geometry.userData;
+            const i = data.cursorIdx;
+
+            posAttr.setXYZ(
+                i,
+                worldPoint.x + (Math.random() - 0.5) * 0.3,
+                worldPoint.y + (Math.random() - 0.5) * 0.3,
+                worldPoint.z + (Math.random() - 0.5) * 0.3
+            );
+            data.velocities[i].set(
+                (Math.random() - 0.5) * 0.8,
+                0.5 + Math.random() * 0.9,
+                (Math.random() - 0.5) * 0.8
+            );
+            data.life[i] = 1.0;
+
+            data.cursorIdx = (i + 1) % data.life.length;
+            posAttr.needsUpdate = true;
+        }
+
+        // ==========================================
+        // 4. INTERACTIONS UTILISATEUR & UI
+        // ==========================================
+
+        function updateCameraPosition(instant = false) {
+            if (instant) {
+                cameraAngle = targetCameraAngle;
+                cameraElevation = targetCameraElevation;
+                cameraRadius = targetCameraRadius;
+            } else {
+                cameraAngle += (targetCameraAngle - cameraAngle) * 0.08;
+                cameraElevation += (targetCameraElevation - cameraElevation) * 0.08;
+                cameraRadius += (targetCameraRadius - cameraRadius) * 0.08;
+            }
+
+            const x = cameraRadius * Math.sin(cameraAngle) * Math.cos(cameraElevation);
+            const y = Math.max(1.8, cameraRadius * Math.sin(cameraElevation));
+            const z = cameraRadius * Math.cos(cameraAngle) * Math.cos(cameraElevation);
+
+            camera.position.set(x, y, z);
+            camera.lookAt(0, 2.3, 0);
+        }
+
+        function setupEvents() {
+            const container = document.getElementById('canvas-container');
+            const tooltip = document.getElementById('hover-tooltip');
+            const tooltipText = document.getElementById('tooltip-text');
+
+            // Redimensionnement réactif
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+
+            // Mouvement souris : rotation caméra + raycasting survol + traînée dorée
+            window.addEventListener('mousemove', (e) => {
+                mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+                mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+
+                // Calcul d'un point 3D devant la caméra pour la traînée d'étoiles
+                const vector = new THREE.Vector3(mouse.x, mouse.y, 0.5);
+                vector.unproject(camera);
+                const dir = vector.sub(camera.position).normalize();
+                const distance = 12;
+                mouseWorldPos.copy(camera.position).add(dir.multiplyScalar(distance));
+                spawnMagicSparkle(mouseWorldPos);
+
+                if (isDragging) {
+                    const deltaX = e.clientX - previousMousePosition.x;
+                    const deltaY = e.clientY - previousMousePosition.y;
+                    dragDistance += Math.abs(deltaX) + Math.abs(deltaY);
+
+                    targetCameraAngle -= deltaX * 0.0065;
+                    targetCameraElevation = Math.max(0.12, Math.min(0.85, targetCameraElevation + deltaY * 0.005));
+
+                    previousMousePosition = { x: e.clientX, y: e.clientY };
+                    tooltip.style.opacity = '0';
+                    return;
+                }
+
+                // Détection du survol d'un chalet ou d'un personnage
+                raycaster.setFromCamera(mouse, camera);
+                const intersects = raycaster.intersectObjects(interactiveMeshes);
+
+                if (intersects.length > 0) {
+                    const data = intersects[0].object.userData.entityData;
+                    hoveredChaletData = data;
+                    container.style.cursor = 'pointer';
+                    tooltipText.textContent = `${data.icon} ${data.shortLabel}`;
+                    tooltip.style.left = `${e.clientX}px`;
+                    tooltip.style.top = `${e.clientY - 14}px`;
+                    tooltip.style.opacity = '1';
+                } else {
+                    hoveredChaletData = null;
+                    container.style.cursor = isDragging ? 'grabbing' : 'grab';
+                    tooltip.style.opacity = '0';
+                }
+            });
+
+            // Début glisser souris
+            container.addEventListener('mousedown', (e) => {
+                isDragging = true;
+                dragDistance = 0;
+                previousMousePosition = { x: e.clientX, y: e.clientY };
+            });
+
+            // Fin glisser / Clic sur un chalet
+            window.addEventListener('mouseup', () => {
+                if (isDragging && dragDistance < 6 && hoveredChaletData) {
+                    openChaletModal(hoveredChaletData);
+                }
+                isDragging = false;
+            });
+
+            // Zoom molette doux
+            container.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                targetCameraRadius = Math.max(12, Math.min(34, targetCameraRadius + e.deltaY * 0.015));
+            }, { passive: false });
+
+            // Support Tactile complet (Mobile & Tablette)
+            let touchStartPos = { x: 0, y: 0 };
+            container.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 1) {
+                    isDragging = true;
+                    dragDistance = 0;
+                    touchStartPos = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+                    previousMousePosition = { ...touchStartPos };
+                }
+            }, { passive: true });
+
+            container.addEventListener('touchmove', (e) => {
+                if (isDragging && e.touches.length === 1) {
+                    const touch = e.touches[0];
+                    const deltaX = touch.clientX - previousMousePosition.x;
+                    const deltaY = touch.clientY - previousMousePosition.y;
+                    dragDistance += Math.abs(deltaX) + Math.abs(deltaY);
+
+                    targetCameraAngle -= deltaX * 0.008;
+                    targetCameraElevation = Math.max(0.12, Math.min(0.85, targetCameraElevation + deltaY * 0.006));
+                    previousMousePosition = { x: touch.clientX, y: touch.clientY };
+                }
+            }, { passive: true });
+
+            container.addEventListener('touchend', (e) => {
+                if (isDragging && dragDistance < 10) {
+                    // Vérifier si le tap a touché un chalet ou personnage
+                    mouse.x = (touchStartPos.x / window.innerWidth) * 2 - 1;
+                    mouse.y = -(touchStartPos.y / window.innerHeight) * 2 + 1;
+                    raycaster.setFromCamera(mouse, camera);
+                    const intersects = raycaster.intersectObjects(interactiveMeshes);
+                    if (intersects.length > 0) {
+                        openChaletModal(intersects[0].object.userData.entityData);
+                    }
+                }
+                isDragging = false;
+            });
+
+            // Contrôle Allumer / Éteindre les illuminations
+            const lightsToggleBtn = document.getElementById('lights-toggle');
+            const lightsToggleText = document.getElementById('lights-toggle-text');
+            const lightsDot = document.getElementById('lights-status-dot');
+
+            lightsToggleBtn.addEventListener('click', () => {
+                lightsEnabled = !lightsEnabled;
+                if (lightsEnabled) {
+                    lightsToggleText.textContent = 'Illuminations : ON';
+                    lightsDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-300 shadow-[0_0_10px_#fcd34d]';
+                    playChimeNote("G5");
+                } else {
+                    lightsToggleText.textContent = 'Illuminations : OFF';
+                    lightsDot.className = 'w-2.5 h-2.5 rounded-full bg-slate-500';
+                    playChimeNote("C4");
+                }
+                updateLightingState();
+            });
+
+            // Contrôle Intensité lumineuse
+            const intensitySlider = document.getElementById('intensity-slider');
+            intensitySlider.addEventListener('input', (e) => {
+                lightIntensityMultiplier = parseFloat(e.target.value);
+                if (lightIntensityMultiplier > 0 && !lightsEnabled) {
+                    lightsEnabled = true;
+                    lightsToggleText.textContent = 'Illuminations : ON';
+                    lightsDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-300 shadow-[0_0_10px_#fcd34d]';
+                }
+                updateLightingState();
+            });
+
+            // Bouton Recentrer la vue
+            document.getElementById('reset-camera').addEventListener('click', () => {
+                targetCameraAngle = 0;
+                targetCameraElevation = 0.32;
+                targetCameraRadius = 23;
+                playChimeNote("E5");
+            });
+
+            // Bouton Audio Tone.js
+            document.getElementById('audio-toggle').addEventListener('click', toggleAudio);
+
+            // Modale Chalet : Fermeture et dégustation
+            document.getElementById('close-modal').addEventListener('click', closeChaletModal);
+            document.getElementById('chalet-modal').addEventListener('click', (e) => {
+                if (e.target.id === 'chalet-modal') closeChaletModal();
+            });
+
+            document.getElementById('taste-btn').addEventListener('click', () => {
+                const msg = document.getElementById('taste-btn').dataset.toastMsg || "Un moment féerique !";
+                showMagicToast(msg);
+                playChimeArpeggio();
+                // Explosion d'étincelles dorées au centre
+                for (let k = 0; k < 25; k++) {
+                    spawnMagicSparkle(new THREE.Vector3(
+                        (Math.random() - 0.5) * 6,
+                        2 + Math.random() * 4,
+                        (Math.random() - 0.5) * 6
+                    ));
+                }
+                closeChaletModal();
+            });
+        }
+
+        /**
+         * Met à jour l'intensité de toutes les guirlandes, lanternes et étoiles
+         */
+        function updateLightingState() {
+            const factor = lightsEnabled ? lightIntensityMultiplier : 0;
+
+            warmLights.forEach(item => {
+                item.light.intensity = item.baseIntensity * factor;
+            });
+
+            garlandBulbs.forEach(b => {
+                b.mesh.visible = factor > 0.05;
+            });
+
+            lanternLights.forEach(halo => {
+                halo.material.opacity = Math.min(1, 0.65 * factor);
+            });
+
+            if (treeStarMesh) {
+                treeStarMesh.material.emissiveIntensity = 1.4 * factor;
+            }
+        }
+
+        /**
+         * Ouvre la modale d'un chalet ou d'un personnage sélectionné
+         */
+        function openChaletModal(data) {
+            playChimeNote("C6");
+            const modal = document.getElementById('chalet-modal');
+            const card = document.getElementById('chalet-modal-card');
+
+            document.getElementById('modal-icon').textContent = data.icon;
+            document.getElementById('modal-category').textContent = data.category;
+            document.getElementById('modal-title').textContent = data.name;
+            document.getElementById('modal-description').textContent = data.description;
+            document.getElementById('modal-list-title').textContent = data.listTitle || "À la carte aujourd'hui :";
+            document.getElementById('taste-btn').dataset.toastMsg = data.toastMsg;
+
+            const list = document.getElementById('modal-items');
+            list.innerHTML = '';
+            data.items.forEach(item => {
+                const li = document.createElement('li');
+                li.className = 'flex justify-between items-center border-b border-amber-200/50 pb-1.5 last:border-none last:pb-0';
+                li.innerHTML = `
+                    <span class="font-medium text-slate-800">✦ ${item.name}</span>
+                    <span class="font-bold text-amber-700 bg-amber-100/80 px-2.5 py-0.5 rounded-full text-xs">${item.price}</span>
+                `;
+                list.appendChild(li);
+            });
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            requestAnimationFrame(() => {
+                modal.classList.remove('opacity-0');
+                card.classList.remove('scale-95');
+                card.classList.add('scale-100');
+            });
+        }
+
+        function closeChaletModal() {
+            const modal = document.getElementById('chalet-modal');
+            const card = document.getElementById('chalet-modal-card');
+            modal.classList.add('opacity-0');
+            card.classList.remove('scale-100');
+            card.classList.add('scale-95');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }, 250);
+        }
+
+        let toastTimeout;
+        function showMagicToast(message) {
+            const toast = document.getElementById('magic-toast');
+            document.getElementById('toast-message').textContent = message;
+            toast.classList.remove('opacity-0', 'translate-y-2');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+            }, 3500);
+        }
+
+        // ==========================================
+        // 5. AMBIANCE SONORE CRISTALLINE (TONE.JS)
+        // ==========================================
+        async function toggleAudio() {
+            const icon = document.getElementById('audio-icon');
+            const label = document.getElementById('audio-label');
+
+            if (!isAudioPlaying) {
+                await Tone.start();
+
+                if (!musicSynth) {
+                    // Synthétiseur célesta / boîte à musique douce
+                    const reverb = new Tone.Reverb({ decay: 4.5, wet: 0.55 }).toDestination();
+                    musicSynth = new Tone.PolySynth(Tone.Synth, {
+                        oscillator: { type: "sine" },
+                        envelope: { attack: 0.03, decay: 1.4, sustain: 0.1, release: 2.2 }
+                    }).connect(reverb);
+                    musicSynth.volume.value = -14;
+
+                    chimeSynth = new Tone.Synth({
+                        oscillator: { type: "triangle" },
+                        envelope: { attack: 0.01, decay: 0.8, sustain: 0, release: 1.2 }
+                    }).connect(reverb);
+                    chimeSynth.volume.value = -12;
+
+                    // Mélodie douce inspirée d'une boîte à musique hivernale
+                    const melody = [
+                        "E5", "E5", "E5", null,
+                        "E5", "E5", "E5", null,
+                        "E5", "G5", "C5", "D5",
+                        "E5", null, null, null,
+                        "F5", "F5", "F5", "F5",
+                        "F5", "E5", "E5", "E5",
+                        "G5", "G5", "F5", "D5",
+                        "C5", null, null, null
+                    ];
+
+                    let step = 0;
+                    musicSequence = new Tone.Loop((time) => {
+                        const note = melody[step % melody.length];
+                        if (note) {
+                            musicSynth.triggerAttackRelease(note, "8n", time);
+                        }
+                        step++;
+                    }, "4n");
+                }
+
+                Tone.Transport.bpm.value = 105;
+                musicSequence.start(0);
+                Tone.Transport.start();
+
+                isAudioPlaying = true;
+                icon.textContent = "🔔";
+                label.textContent = "Mélodie Activée";
+            } else {
+                Tone.Transport.pause();
+                isAudioPlaying = false;
+                icon.textContent = "🔇";
+                label.textContent = "Ambiance Musicale";
+            }
+        }
+
+        function playChimeNote(note) {
+            if (isAudioPlaying && chimeSynth) {
+                chimeSynth.triggerAttackRelease(note, "8n");
+            }
+        }
+
+        function playChimeArpeggio() {
+            if (isAudioPlaying && chimeSynth) {
+                const now = Tone.now();
+                ["C5", "E5", "G5", "B5", "C6"].forEach((n, idx) => {
+                    chimeSynth.triggerAttackRelease(n, "16n", now + idx * 0.08);
+                });
+            }
+        }
+
+        // ==========================================
+        // 6. BOUCLE D'ANIMATION TEMPS RÉEL
+        // ==========================================
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const elapsedTime = clock.getElapsedTime();
+            const delta = clock.getDelta();
+
+            // 1. Mise à jour fluide de la caméra
+            updateCameraPosition(false);
+
+            // 2. Rotation majestueuse et pulsation de l'étoile au sommet du sapin
+            if (treeStarMesh) {
+                treeStarMesh.rotation.y = elapsedTime * 0.8;
+                const starPulse = 1 + Math.sin(elapsedTime * 3) * 0.08;
+                treeStarMesh.scale.set(starPulse, starPulse, starPulse);
+            }
+
+            // 3. Scintillement doux des guirlandes lumineuses dorées
+            if (lightsEnabled && lightIntensityMultiplier > 0) {
+                for (let i = 0; i < garlandBulbs.length; i++) {
+                    const b = garlandBulbs[i];
+                    const twinkle = 0.75 + Math.sin(elapsedTime * 3.5 + b.phase) * 0.35;
+                    const s = twinkle * Math.min(1.4, Math.max(0.5, lightIntensityMultiplier));
+                    b.mesh.scale.set(s, s, s);
+                }
+            }
+
+            // 4. Animation de la chute de neige douce et tourbillonnante
+            if (snowSystem) {
+                const positions = snowSystem.geometry.attributes.position.array;
+                const speeds = snowSystem.geometry.userData.speeds;
+                for (let i = 0; i < speeds.length; i++) {
+                    const idx = i * 3;
+                    positions[idx + 1] -= speeds[i] * 0.035; // Descente douce
+                    positions[idx] += Math.sin(elapsedTime * 0.8 + i) * 0.008; // Légère brise latérale
+                    positions[idx + 2] += Math.cos(elapsedTime * 0.7 + i) * 0.008;
+
+                    if (positions[idx + 1] < 0) {
+                        positions[idx + 1] = 20;
+                    }
+                }
+                snowSystem.geometry.attributes.position.needsUpdate = true;
+            }
+
+            // 5. Animation des particules magiques au survol de la souris
+            if (magicTrailSystem) {
+                const posAttr = magicTrailSystem.geometry.attributes.position;
+                const data = magicTrailSystem.geometry.userData;
+                for (let i = 0; i < data.life.length; i++) {
+                    if (data.life[i] > 0) {
+                        data.life[i] -= 0.025;
+                        posAttr.setXYZ(
+                            i,
+                            posAttr.getX(i) + data.velocities[i].x * 0.02,
+                            posAttr.getY(i) + data.velocities[i].y * 0.02,
+                            posAttr.getZ(i) + data.velocities[i].z * 0.02
+                        );
+                        if (data.life[i] <= 0) {
+                            posAttr.setY(i, -15);
+                        }
+                    }
+                }
+                posAttr.needsUpdate = true;
+            }
+
+            // 6. Animation vivante et subtile des 5 personnages Or & Blanc
+            for (let i = 0; i < animatedCharacters.length; i++) {
+                const c = animatedCharacters[i];
+                const t = elapsedTime * 2.2 + c.phase;
+
+                if (c.animType === "sway") {
+                    c.group.rotation.z = Math.sin(t * 0.7) * 0.035;
+                    c.group.rotation.y = c.baseRotY + Math.sin(t * 0.5) * 0.08;
+                } else if (c.animType === "breathe") {
+                    const s = 1 + Math.sin(t) * 0.025;
+                    c.group.scale.set(1, s, 1);
+                } else if (c.animType === "nod") {
+                    c.group.rotation.y = c.baseRotY + Math.sin(t * 0.6) * 0.12;
+                } else if (c.animType === "waddle") {
+                    c.group.rotation.z = Math.sin(t * 1.4) * 0.07;
+                    c.group.position.y = c.baseY + Math.abs(Math.sin(t * 1.4)) * 0.03;
+                } else if (c.animType === "hop") {
+                    const hopCycle = Math.max(0, Math.sin(t * 1.3));
+                    c.group.position.y = c.baseY + Math.pow(hopCycle, 3) * 0.14;
+                }
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        // Lancement une fois la page chargée
+        window.onload = initScene;
+    </script>
+</body>
+</html>
